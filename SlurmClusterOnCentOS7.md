@@ -275,6 +275,7 @@ Test MPI setting
 $ vi hostfile
 node1 slots=1 max_slots=40
 node2 slots=1 max_slots=40
+
 $ vi test.py
 from __future__ import division
 from __future__ import print_function
@@ -324,6 +325,8 @@ print(f"process spawned as {dist.get_rank()} of {dist.get_world_size()} processe
 
 run_allreduce(0, 1024*1024*25)
 #run_sendrecv(proc_id, 1024*1024*25)
+
 $ pip install --upgrade mpi4py
+
 $ mpirun -n 2 --map-by slot --hostfile hostfile python test.py
 ```
