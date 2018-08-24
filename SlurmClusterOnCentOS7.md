@@ -1,9 +1,25 @@
-# Compose a slurm cluster with MPI-cuda enabled on CentOS 7
+# Slurm cluster with MPI-cuda enabled on CentOS 7
 
 ## 1. Install prerequisites
 
 ### NVIDIA CUDA, CUDNN, NCCL
 download and install from NVIDIA homepage.
+please make sure that you have proper path settings in your `~/.bashrc`
+```
+# nvidia cuda toolkit
+export CUDA_HOME=/usr/local/cuda
+export CUDNN_HOME=/usr/local/cudnn
+export NCCL_HOME=/usr/local/nccl
+export PATH=$CUDA_HOME/bin:$PATH
+export C_INCLUDE_PATH=$CUDA_HOME/include:$CUDNN_HOME/include:$NCCL_HOME/include:$C_INCLUDE_PATH
+export LD_LIBRARY_PATH=$CUDA_HOME/lib64:$CUDNN_HOME/lib64:$NCCL_HOME/lib:$LD_LIBRARY_PATH
+export INCLUDE_PATH=$CUDA_HOME/include:$CUDNN_HOME/include:$NCCL_HOME/include:$INCLUDE_PATH
+export LIBRARY_PATH=$CUDA_HOME/lib64:$CUDNN_HOME/lib64:$NCCL_HOME/lib:$LIBRARY_PATH
+export CUDA_BIN_PATH=$CUDA_HOME/bin
+export NCCL_ROOT_DIR=$NCCL_HOME
+export CUDNN_INCLUDE_DIR=$CUDNN_HOME/include
+export CUDNN_LIB_DIR=$CUDNN_HOME/lib
+```
 
 ### Intel MKL
 
@@ -107,7 +123,7 @@ $ scp /etc/munge/munge.key root@node1:/etc/munge
 $ scp /etc/munge/munge.key root@node2:/etc/munge
 ...
 ```
-if you are doing on sudo, you can't copy it through scp directly. You need to copy the file with normal user and properly change the ownership to munge on all nodes manually.
+if you are doing on sudo, you can't copy it through scp directly. You need to copy the file with a normal user and properly change the ownership to munge on all nodes manually.
 
 Now, we SSH into every node and correct the permissions as well as start the Munge service.
 ```
@@ -207,12 +223,107 @@ check all nodes are working properly
 ```
 $ scontrol show nodes
 $ sinfo -N -l
+$ srun -N8 /bin/hostname
 ```
 
 ## 3. Install OpenMPI3
+In other to use OpenMPI with Slurm support, we need to compile it from the source.
 
-download OpenMPI source from repostory
+download OpenMPI source from the repository
 ```
 $ git clone https://github.com/open-mpi/ompi.git openmpi
 $ cd openmpi
+$ git checkout v3.1.2
+```
+
+configure
+```
+$ ./autogen.pl
+$ ./configure --prefix=/usr/local/openmpi-3.1.2 --with-cuda --with-pmi
+$ make -j 40
+```
+
+install and setting
+```
+$ sudo make install
+$ cd /usr/local
+$ ln -s openmpi-3.1.2 openmpi
+```
+
+add path in `~/.bashrc`
+```
+# MPI
+export MPI_ROOT=/usr/local/openmpi
+export MPI_C_LIBRARIES=$MPI_ROOT/lib
+export MPI_C_INCLUDE_PATH=$MPI_ROOT/include
+export MPI_CXX_LIBRARIES=$MPI_ROOT/lib
+export MPI_CXX_INCLUDE_PATH=$MPI_ROOT/include
+export PATH=$MPI_ROOT/bin:$PATH
+export LD_LIBRARY_PATH=$MPI_C_LIBRARIES:$LD_LIBRARY_PATH
+export LIBRARY_PATH=$MPI_C_LIBRARIES:$LIBRARY_PATH
+```
+
+make `~/.openmpi/mca_params.conf` if you need. If you have multiple NIC and addresses, you need this set.
+```
+$ mkdir -p ~/.openmpi
+$ vi ~/.openmpi/mca-params.conf
+btl_tcp_if_include = bond0
+```
+
+Test MPI setting
+```
+$ vi hostfile
+node1 slots=1 max_slots=40
+node2 slots=1 max_slots=40
+$ vi test.py
+from __future__ import division
+from __future__ import print_function
+import os
+import torch
+import torch.distributed as dist
+import argparse
+import numpy as np
+import time
+from mpi4py import MPI
+
+comm = MPI.COMM_WORLD
+
+os.environ['MASTER_ADDR'] = '172.30.1.236'
+os.environ['MASTER_PORT'] = '24000'
+
+parser = argparse.ArgumentParser(description='PyTorch ImageNet Training')
+parser.add_argument('--dist-backend', default='mpi', type=str,
+                    help='distributed backend')
+
+def run_allreduce(rank, size):
+    data = torch.from_numpy(np.ones(size,dtype=np.float32)).cuda()
+    t0 = time.time()
+    n = 10
+    for i in range(n):
+        dist.all_reduce(data, op=dist.reduce_op.SUM)
+    t1 = time.time()
+    print('average time:', (t1-t0)/n)
+
+def run_sendrecv(rank, size):
+    assert(dist.get_world_size() == 2)
+    data = torch.from_numpy(np.zeros(size,dtype=np.float32)).cuda()
+    t0 = time.time()
+    n = 10
+    for i in range(n):
+        if rank == 0:
+            dist.send(data, 1)
+        else:
+            dist.recv(data, 0)
+    t1 = time.time()
+    print('average time:', (t1-t0)/n, 'BW:', size*4/(t1-t0)*n/1024/1024/1024,'GB/s')
+
+args = parser.parse_args()
+
+dist.init_process_group(backend=args.dist_backend)
+print(f"process spawned as {dist.get_rank()} of {dist.get_world_size()} processes")
+
+run_allreduce(0, 1024*1024*25)
+#run_sendrecv(proc_id, 1024*1024*25)
+$ pip install --upgrade mpi4py
+$ mpirun -n 2 --map-by slot --hostfile hostfile python test.py
 ```
