@@ -263,7 +263,7 @@ export LD_LIBRARY_PATH=$MPI_C_LIBRARIES:$LD_LIBRARY_PATH
 export LIBRARY_PATH=$MPI_C_LIBRARIES:$LIBRARY_PATH
 ```
 
-make `~/.openmpi/mca_params.conf` if you need. If you have multiple NIC and addresses, you need this set.
+make `~/.openmpi/mca_params.conf` if you need; especially when you have multiple NICs and corresponding addresses, you will need this to be set.
 ```
 $ mkdir -p ~/.openmpi
 $ vi ~/.openmpi/mca-params.conf
