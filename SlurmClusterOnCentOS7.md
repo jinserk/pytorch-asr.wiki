@@ -182,16 +182,38 @@ $ cp /etc/slurm/cgroup.conf.example /etc/slurm/cgroup.conf
 
 modify `slurm.conf` as your setting
 ```
+...
 ClusterName=cluster
 ControlMachine=node0
 ControlAddr=192.168.100.100
+...
 MpiDefault=pmi2
+...
 ProctrackType=proctrack/cgroup
+...
+TaskPlugin=task/cgroup
+...
+JobAcctGatherType=jobacct_gather/cgroup
+...
 # COMPUTE NODES
-NodeName=node1 NodeAddr=192.168.100.101 Sockets=2 CoresPerSocket=10 ThreadsPerCore=2 State=UNKNOWN
-NodeName=node2 NodeAddr=192.168.100.102 Sockets=2 CoresPerSocket=10 ThreadsPerCore=2 State=UNKNOWN
+GresTypes=gpu
+NodeName=node1 NodeAddr=192.168.100.101 Gres=gpu:gtx1070:1 Sockets=2 CoresPerSocket=10 ThreadsPerCore=2 State=UNKNOWN
+NodeName=node2 NodeAddr=192.168.100.102 Gres=gpu:gtx1070:1 Sockets=2 CoresPerSocket=10 ThreadsPerCore=2 State=UNKNOWN
 ...
 ```
+modify `cgroup.conf` as your setting
+```
+...
+ConstrainDevices=no
+```
+add `gres.conf` in your setting
+```
+##################################################################
+# Slurm's Generic Resource (GRES) configuration file
+##################################################################
+Name=gpu Type=gtx1070 File=/dev/nvidia0
+```
+
 You have to care that the node names are available on DNS. **Every node names should be equivalent to each hostname.** Copy conf files to all nodes' `/etc/slurm` as well.
 
 make proper directories on every nodes
