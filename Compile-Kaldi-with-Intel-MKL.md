@@ -1,3 +1,6 @@
+### prerequisites
+refer to [here](https://github.com/jinserk/pytorch-asr/wiki/Compose-a-Slurm-Cluster-on-CentOS7#1-install-prerequisites)
+
 ## install tools
 ```
 $ cd tools
