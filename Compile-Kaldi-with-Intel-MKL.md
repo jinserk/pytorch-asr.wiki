@@ -1,10 +1,10 @@
-# install tools
+## install tools
 ```
 $ cd tools
 $ make
 ```
 
-# compile src
+## compile src
 
 ```
 $ cd src
