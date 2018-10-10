@@ -1,5 +1,3 @@
-# Slurm cluster with MPI-cuda enabled on CentOS 7
-
 ## 1. Install prerequisites
 
 ### NVIDIA CUDA, CUDNN, NCCL
