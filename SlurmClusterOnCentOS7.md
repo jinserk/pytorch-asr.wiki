@@ -29,7 +29,7 @@ install package
 ```
 $ tar zxvf l_mkl_2018.3.222.tgz
 $ cd l_mkl_2018.3.222
-$ ./install.sh
+$ sudo ./install.sh
 ```
 
 add paths in `~/.bashrc`
