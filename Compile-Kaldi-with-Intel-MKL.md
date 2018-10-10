@@ -1,13 +1,13 @@
 ### prerequisites
 install intel mkl as explained [here](https://github.com/jinserk/pytorch-asr/wiki/Compose-a-Slurm-Cluster-on-CentOS7#intel-mkl)
 
-## install tools
+### install tools
 ```
 $ cd tools
 $ make
 ```
 
-## compile src
+### compile src
 
 ```
 $ cd src
