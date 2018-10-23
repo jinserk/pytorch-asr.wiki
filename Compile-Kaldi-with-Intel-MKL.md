@@ -11,6 +11,6 @@ $ make
 
 ```
 $ cd src
-$ ./configure --shared --use-cuda --mkl-root=/opt/intel/mkl --mkl-threading=tbb --omp-libdir=/opt/intel/tbb/lib/intel64/gcc4.7
+$ ./configure --shared --use-cuda --mathlib=MKL --threaded-math=yes --mkl-root=/opt/intel/mkl --mkl-threading=tbb --omp-libdir=/opt/intel/tbb/lib/intel64/gcc4.7
 $ make -j 40
 ```
