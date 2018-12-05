@@ -12,8 +12,10 @@ $ scl enable devtoolset-7 bash
 ```
 
 ### compile praat
+```
 $ git clone https://github.com/praat/praat.git
 $ cd praat
 $ cp makefiles/makefile.defs.linux.pulse ./makefile.defs
 $ make
+```
 
