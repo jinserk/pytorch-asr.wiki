@@ -3,4 +3,4 @@
 1. [[Compose a Slurm Cluster on CentOS7]]
 2. [[Compile Kaldi with Intel MKL]]
 3. [[How to install Praat on CentOS7]]
-4. [[Installatino PyTorch from the source]]
+4. [[Installation PyTorch from the source]]
